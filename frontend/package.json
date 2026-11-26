@@ -11,7 +11,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b tsconfig.json tsconfig.tools.json --pretty false",
-    "api:generate": "openapi-typescript ../docs/openapi.yaml -o src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts",
+    "api:generate": "openapi-typescript ../openapi.yaml -o src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test -c playwright.smoke.config.ts",

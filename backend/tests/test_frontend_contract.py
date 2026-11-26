@@ -92,6 +92,6 @@ def test_general_field_conflict_and_csrf_errors_follow_schema(demo, api, reviewe
 
 
 def test_published_openapi_matches_generated_contract(api):
-    stored = yaml.safe_load((Path(__file__).resolve().parents[2] / "docs/openapi.yaml").read_text())
+    stored = yaml.safe_load((Path(__file__).resolve().parents[2] / "openapi.yaml").read_text())
     generated = api.get("/api/schema/?format=json").json()
     assert stored == generated

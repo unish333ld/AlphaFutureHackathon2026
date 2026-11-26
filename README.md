@@ -1,116 +1,72 @@
-# Умный кредитный кабинет предпринимателя
+# Кредитный кабинет для малого бизнеса
 
-Прототип кредитного процесса для предпринимателя и специалиста банка. Включает заявки и уточнения, проверку данных, серверное решение, предложения, PDF-договор, условное подтверждение подписью и моделируемую выдачу. Все данные синтетические; SMS, электронная подпись и перевод денег не выполняются.
+Командный проект Alpha Future Hackathon 2026. Веб-приложение показывает полный путь заявки на кредит для бизнеса: от заполнения формы и проверки данных до решения, PDF-договора и моделируемой выдачи.
 
-## Быстрый запуск для жюри
+- **Предприниматель** выбирает продукт, подаёт заявку, отвечает на уточнения и принимает предложение.
+- **Кредитный специалист** берёт заявку из очереди, проверяет результаты оценки, запрашивает данные и принимает решение по правилам.
 
-Нужны Docker Engine с Compose v2 и интернет для первоначальной загрузки образов и зависимостей. Python, Node.js и PostgreSQL на компьютере устанавливать не требуется.
+Компании, заявки и результаты проверок синтетические. Подтверждение договора и выдача моделируются. Для основного сценария достаточно Docker, ключи и модель не нужны.
 
-Из корня скачанного проекта:
+![Очередь заявок кредитного специалиста с фильтрами по статусу и риску](assets/demo/queue-after-1440.png)
+
+[Кабинет предпринимателя](assets/demo/home-after-1440.png) · [Пример PDF-договора](assets/demo/contracts/demo-1100000.00-24-original.pdf)
+
+## Что реализовано
+
+- **Жизненный цикл заявки.** Сервер проверяет права и допустимость переходов. Версия заявки и блокировка строки PostgreSQL защищают от конфликтующих действий, а журнал фиксирует изменения.
+- **Оценка и предложения.** Демонстрационные проверки могут привести к одобрению, встречному предложению, уточнению или отказу. Условия и график платежей фиксируются в предложении.
+- **PDF и подтверждение.** WeasyPrint генерирует договор из зафиксированных условий. Подтверждение привязано к конкретному документу, а повторный запрос на выдачу с тем же ключом возвращает прежний результат.
+- **Необязательный ИИ-помощник.** Объясняет условия и помогает подготовить черновик. Перенос данных в форму требует подтверждения пользователя.
+
+**Стек.** Django, Django REST Framework, PostgreSQL и WeasyPrint на сервере. React, TypeScript, Vite и TanStack Query в интерфейсе. Nginx и Docker Compose для запуска.
+
+## Локальный запуск
+
+Запустите Docker Desktop или Docker Engine с Compose v2 и выполните команды из корня проекта.
+
+**Windows PowerShell**
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+docker compose -p alfa-credit-demo up --build -d --wait --wait-timeout 300
+```
+
+**macOS или Linux**
 
 ```sh
 test -f .env || cp .env.example .env
-docker compose -p alfa-credit-jury up --build -d --wait --wait-timeout 300
-docker compose -p alfa-credit-jury ps
+docker compose -p alfa-credit-demo up --build -d --wait --wait-timeout 300
 ```
 
-При первом старте контейнер применит миграции, создаст синтетические компании, продукты и тестовые учётные записи. Откройте приложение: **http://localhost:8080**. Swagger UI: **http://localhost:8080/api/docs/**. OpenAPI: **http://localhost:8080/api/schema/**. Проверка API: **http://localhost:8080/api/v1/health/**.
-
-В `.env.example` уже заданы локальные значения, необходимые для показа. Пароль одинаковый для тестовых пользователей: `AlfaHack2026!Demo`.
+Compose применит миграции и заполнит БД демонстрационными данными. Откройте [приложение](http://localhost:8080), [Swagger](http://localhost:8080/api/docs/) или [проверку состояния API](http://localhost:8080/api/v1/health/).
 
 | Роль | Логин |
-|---|---|
-| Клиент | `client` |
+| --- | --- |
+| Предприниматель | `client` |
 | Кредитный специалист | `specialist` |
 
-Это открытые синтетические учётные данные для локального показа. Контейнеры публикуются только на loopback. Не используйте эти значения в интернете или реальной системе. Не заменяйте логин эксперта по догадке: сверяйтесь с официальными указаниями организаторов.
+Для обеих ролей пароль `AlfaHack2026!Demo`. Эти учётные данные предназначены для локального демо. Если заняты порты, измените `FRONTEND_PORT` или `WEB_PORT` в `.env`. Остановка с сохранением данных — `docker compose -p alfa-credit-demo stop`.
 
-### Сценарий показа двумя ролями
+Для демо с ИИ-помощником задайте `AI_ENABLED=true` и `VITE_AI_ASSISTANT_ENABLED=true` в локальном `.env`, настройте доступ к модели по комментариям в [.env.example](.env.example) и повторите команду сборки.
 
-Откройте клиентский и специалистский кабинеты в разных браузерах или изолированных профилях, чтобы не смешивать сессии.
+## Пройти сценарий
 
-1. Войдите как `client`, создайте заявку на компанию **Рост** и продукт **Оборотные средства**: сумма **1 000 000 ₽**, срок **24 месяца**, цель «Оборотные средства», месячная выручка **1 500 000 ₽**, расходы **900 000 ₽**, платежи по обязательствам **50 000 ₽**. Отправьте заявку.
-2. Войдите во втором профиле как `specialist`. Найдите заявку в очереди, нажмите **«Взять в работу»**, затем **«Принять решение по правилам»**.
-3. Вернитесь в профиль клиента, откройте заявку и примите предложение.
-4. Откройте PDF договора, отметьте ознакомление и подтвердите действие автоматически показанным демо-кодом.
-5. В профиле специалиста выполните **«Моделировать выдачу»**. Клиент увидит результат в карточке заявки.
+Откройте два браузерных профиля, чтобы войти под обеими ролями одновременно.
 
-Для стабильного одобрения используйте именно указанные синтетические вводные. Решение и окончательные условия формирует сервер. Подпись и выдача — только симуляция, реального SMS и перевода денег нет.
+1. Как `client` создайте заявку для компании **Рост** на **Оборотные средства**. Укажите 1 000 000 ₽ на 24 месяца, цель «Оборотные средства», месячную выручку 1 500 000 ₽, расходы 900 000 ₽ и платежи по обязательствам 50 000 ₽. Отправьте заявку.
+2. Как `specialist` найдите её в очереди, нажмите **«Взять в работу»**, затем **«Принять решение по правилам»**.
+3. Вернитесь в кабинет клиента, примите предложение, откройте PDF и подтвердите ознакомление показанным демо-кодом.
+4. В кабинете специалиста нажмите **«Моделировать выдачу»**. Результат появится в карточке заявки клиента.
 
-Остановка без удаления данных: `docker compose -p alfa-credit-jury stop`. Повторный запуск: `docker compose -p alfa-credit-jury start`. Не используйте `down -v`, если хотите сохранить локальные демонстрационные данные. Если `.env` уже существует, не перезаписывайте его.
+## Для разработчиков
 
-Если заняты порты 8000 или 8080, задайте другие до запуска, например:
+[Контракт OpenAPI](openapi.yaml) · [Лицензии зависимостей](THIRD_PARTY_NOTICES.md)
 
-```sh
-WEB_PORT=18100 FRONTEND_PORT=18180 docker compose -p alfa-credit-jury up --build -d --wait --wait-timeout 300
-```
-
-Тогда откройте **http://localhost:18180** и Swagger **http://localhost:18180/api/docs/**. При проблемах смотрите `docker compose -p alfa-credit-jury ps` и `docker compose -p alfa-credit-jury logs --tail=100 web`; миграции и создание тестовых данных выполняются сервисом `web` автоматически. Для подробной диагностики см. [backend demo](docs/backend-demo.md).
-
-### Необязательный ИИ-помощник
-
-Основной кредитный сценарий работает без ИИ, ключей и загрузки модели. Чтобы включить помощника с OpenRouter, установите в `.env` `AI_ENABLED=true`, `VITE_AI_ASSISTANT_ENABLED=true`, `LLM_PROVIDER=openrouter`, `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_MODEL=nvidia/nemotron-3-super-120b-a12b:free` и свой `OPENROUTER_API_KEY` с [страницы ключей](https://openrouter.ai/settings/keys); затем пересоберите сервисы командой запуска выше. Это [NVIDIA Nemotron 3 Super 120B A12B FP8](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8), доступная через [OpenRouter](https://openrouter.ai/nvidia/nemotron-3-super-120b-a12b:free); лицензия — [NVIDIA Nemotron Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-nemotron-open-model-license/). Бесплатный маршрут может быть нестабилен или временно недоступен; ключ храните только в локальном `.env`.
-
-Без облачного ключа можно отдельно установить Ollama и скачать командой `ollama pull qwen3:4b-instruct-2507-q4_K_M` модель Qwen3-4B-Instruct-2507; источник весов — [Hugging Face](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), лицензия [Apache 2.0](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/LICENSE). В `.env` задайте `LLM_PROVIDER=compatible`, `LLM_BASE_URL=http://host.docker.internal:11434/v1`, `LLM_MODEL=qwen3:4b-instruct-2507-q4_K_M` и оба флага `AI_ENABLED=true`, `VITE_AI_ASSISTANT_ENABLED=true`. На Linux укажите адрес хоста, доступный контейнеру. Чтобы отключить помощника, верните оба флага в `false` и пересоберите frontend. Модель не входит в Compose и не нужна для основного сценария. Инструкция: [docs/assistant.md](docs/assistant.md); лицензии зависимостей и моделей: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Документация и проверки
-
-[Стек и границы релиза](docs/stack.md) · [Архитектура](docs/architecture.md) · [OpenAPI](docs/openapi.yaml) · [Интеграция frontend/backend](docs/frontend-integration.md) · [Продуктовые исследования](docs/product-research.md) · [PDF и подпись](docs/agreements.md) · [Итоговый QA](docs/qa-product-research.md) · [Проверка frontend](docs/frontend-polish-qa.md) · [Проверки входа](docs/qa-auth-verification.md).
-
-## Где находятся модели
-
-| Модуль | Модели |
-|---|---|
-| `backend/accounts/models.py` | User |
-| `backend/companies/models.py` | Company, CompanyMember |
-| `backend/products/models.py` | CreditProduct |
-| `backend/applications/models.py` | Application, ApplicationRevision, InformationRequest, ApplicationEvent |
-| `backend/checks/models.py` | CheckResult |
-| `backend/decisions/models.py` | Assessment, CreditDecision |
-| `backend/offers/models.py` | Offer |
-| `backend/agreements/models.py` | Agreement, Disbursement |
-| `backend/assistant/models.py` | Conversation, Message, Interaction, AssistantQuota |
-
-Модель данных и связи: [docs/data-model.md](docs/data-model.md). Архитектура, состояния и допущения: [docs/architecture.md](docs/architecture.md). Пошаговые запросы: [docs/demo.http](docs/demo.http). Сгенерированная схема: [docs/openapi.yaml](docs/openapi.yaml). Проверки: [docs/verification.md](docs/verification.md).
-
-## Дополнительные материалы
-
-Точный API-контракт и примеры запросов: [OpenAPI](docs/openapi.yaml), [коллекция запросов](docs/demo.http), [интеграция frontend/backend](docs/frontend-integration.md). В тестовых данных есть заявки для одобрения, встречного предложения, уточнения, отказа и технической ошибки. [Документация помощника](docs/assistant.md) описывает сценарий, настройку и ограничения.
-
-## Локальная разработка и проверки
-
-Требуются Python 3.14 и PostgreSQL 18. Для PDF также нужны системные Pango/HarfBuzz и локальные DejaVu Serif; они уже включены в Docker. Native-подготовка и `PDF_FONT_DIR` — [docs/agreements.md](docs/agreements.md). Создайте отдельную БД и пользователя, настройте `DB_*` в `.env`. Для создания тестовой БД пользователь должен иметь `CREATEDB`; при публичном запуске нужны отдельные ограниченные полномочия.
+Основные команды проверки после запуска Compose:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.lock
-.venv/bin/python backend/manage.py migrate
-.venv/bin/python backend/manage.py seed_demo
-.venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+docker compose -p alfa-credit-demo exec web python manage.py check
+docker compose -p alfa-credit-demo exec web pytest -c /app/pyproject.toml
 ```
 
-Для `runserver` задайте `DJANGO_DEBUG=true` локально. Для gunicorn с `DEBUG=false` сначала выполните `collectstatic`. Публичный доступ требует HTTPS, домена/CSRF-настроек и `DJANGO_COOKIE_SECURE=true`. Compose предназначен для локального демо.
-
-```sh
-.venv/bin/python backend/manage.py check
-.venv/bin/python backend/manage.py makemigrations --check --dry-run
-.venv/bin/python backend/manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
-.venv/bin/pytest
-.venv/bin/ruff check backend
-.venv/bin/ruff format --check backend
-```
-
-Для полного QA-прогона с измерением строк и ветвей установите дополнительные тестовые зависимости. Выполняйте команды из корня проекта:
-
-```sh
-.venv/bin/python -m pip install -r backend/requirements-test.lock
-.venv/bin/pytest --cov --cov-report=term-missing --cov-report=html --cov-report=json:reports/coverage.json --cov-report=xml:reports/coverage.xml --junitxml=reports/junit.xml
-```
-
-HTML-отчёт: `htmlcov/index.html`. Порог покрытия — 95% по общей метрике строк и ветвей; более низкое значение завершает прогон ошибкой. Сгенерированные отчёты игнорируются Git. Считается код backend, включая API, сервисы, модели, Admin, настройки и команды; исключены сами тесты, миграции и точки запуска `manage.py`/`wsgi.py`. Тестовая БД создаётся из миграций и удаляется после прогона. HTTP-тест запускает временный локальный сервер; тесты гонок используют независимые PostgreSQL-соединения. Результаты и найденный дефект: [docs/verification.md](docs/verification.md).
-
-В контейнере базовый набор: `docker compose exec web pytest -c /app/pyproject.toml`. Инструменты покрытия устанавливаются отдельно из `requirements-test.lock`; `coverage.patch=subprocess` учитывает настоящий PDF-worker, а не исключает его. Для безопасной полной проверки используйте отдельный Compose project и временный тестовый venv по [docs/qa-product-research.md](docs/qa-product-research.md), не пользовательскую демо-базу. Истечение предложений обрабатывается при чтении карточки/предложения и командой `python manage.py expire_offers`. Новые данные после рассмотрения отправляются через `/revise/`, ответ на уточнение — через `/provide-information/`. Seeds идемпотентны. `seed_demo --reset-passwords` обновляет пароли только четырёх демо-пользователей.
-
-## Границы версии
-
-Реализованы backend и React-интерфейс. Помощник — необязательный пошаговый сценарий с Django API и выдвижной панелью React (`AI_ENABLED=false` и `VITE_AI_ASSISTANT_ENABLED=false` по умолчанию). Прогноз денежных потоков и стресс-тесты — следующий продуктовый этап; SLA и сложная приоритизация вне релиза. Скоринг, условия продуктов, подпись и выдача демонстрационные; реальных переводов, БКИ/ФНС, финансовых документов и платных API нет. Применены `alfa-credit-frontend`, `alfa-credit-build`, `alfa-credit-guardrails`, React- и Playwright-рекомендации; для backend — `django-expert` и PostgreSQL-рекомендации. Юридическая проверка реального банковского сервиса не проводилась. Зависимости перечислены в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Команда `npm --prefix frontend run api:generate` обновляет TypeScript-типы из OpenAPI. `scripts/demo_smoke.py` проверяет работающий API, а `scripts/assistant_test_provider.py` подменяет поставщика ИИ в изолированных тестах.
