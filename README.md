@@ -20,15 +20,25 @@
 
 **Стек.** Django, Django REST Framework, PostgreSQL и WeasyPrint на сервере. React, TypeScript, Vite и TanStack Query в интерфейсе. Nginx и Docker Compose для запуска.
 
-## Локальный запуск
+## Установка и запуск
 
-Запустите Docker Desktop или Docker Engine с Compose v2 и выполните команды из корня проекта.
+Установите Git и запустите Docker Desktop либо Docker Engine с Compose v2. Для первой сборки нужен интернет. Python, Node.js и PostgreSQL устанавливаются внутри контейнеров.
+
+Склонируйте репозиторий и перейдите в его папку:
+
+```sh
+git clone https://github.com/unish333ld/AlphaFutureHackathon2026.git
+cd AlphaFutureHackathon2026
+```
+
+Затем создайте локальный `.env` из шаблона и запустите приложение. Команды сохраняют существующий `.env`.
 
 **Windows PowerShell**
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 docker compose -p alfa-credit-demo up --build -d --wait --wait-timeout 300
+docker compose -p alfa-credit-demo ps
 ```
 
 **macOS или Linux**
@@ -36,9 +46,10 @@ docker compose -p alfa-credit-demo up --build -d --wait --wait-timeout 300
 ```sh
 test -f .env || cp .env.example .env
 docker compose -p alfa-credit-demo up --build -d --wait --wait-timeout 300
+docker compose -p alfa-credit-demo ps
 ```
 
-Compose применит миграции и заполнит БД демонстрационными данными. Откройте [приложение](http://localhost:8080), [Swagger](http://localhost:8080/api/docs/) или [проверку состояния API](http://localhost:8080/api/v1/health/).
+При первом запуске Compose применит миграции и заполнит БД демонстрационными данными. Когда сервисы запустятся, откройте [приложение](http://localhost:8080), [Swagger](http://localhost:8080/api/docs/) или [проверку состояния API](http://localhost:8080/api/v1/health/).
 
 | Роль | Логин |
 | --- | --- |
